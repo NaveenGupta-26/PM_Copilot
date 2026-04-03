@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PM Copilot — AI-powered multi-agent meeting transcript processor. Generates summaries, action items, Jira tasks, Notion docs, and stakeholder emails.">
+  <title>PM Copilot — Product Management AI</title>
+  <link rel="stylesheet" href="index.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- ── Header ── -->
+    <header class="app-header">
+      <div class="logo-group">
+        <div class="logo-icon">🧠</div>
+        <div class="logo-text">
+          <h1>PM Copilot</h1>
+          <p>Multi-Agent Transcript Processor</p>
+        </div>
+      </div>
+      <div class="header-badge">
+        <span class="dot" id="ollamaStatus"></span>
+        <span id="ollamaLabel">Groq: Checking...</span>
+      </div>
+    </header>
+
+    <!-- ── Main Grid ── -->
+    <div class="main-grid">
+
+      <!-- Input Panel -->
+      <div class="glass-card input-panel">
+        <div class="card-title">
+          <span class="icon">📝</span> Meeting Transcript
+        </div>
+        <textarea
+          id="transcriptInput"
+          class="transcript-input"
+          placeholder="Paste your meeting transcript here...
+
+Example:
+Sarah (PM): Let's kick off the sprint planning. We need to discuss the checkout redesign.
+Mike (Eng): The current checkout has a 34% drop-off rate. I think we should simplify the form.
+Lisa (Design): I've mocked up a single-page checkout. Can share the Figma by Thursday.
+Sarah: Great. Mike, can you estimate the engineering effort?
+Mike: Probably 2 sprints. We'll need to update the payment API too.
+Sarah: Let's prioritize this. Lisa, get the mocks to Mike by Thursday. Mike, start the API work in parallel..."
+        ></textarea>
+        <div class="input-footer">
+          <span class="char-count" id="charCount">0 characters</span>
+          <button class="btn-process" id="btnProcess" type="button">
+            <div class="spinner"></div>
+            <span class="btn-text">🚀 Process Transcript</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Pipeline Tracker -->
+      <div class="glass-card pipeline-panel">
+        <div class="card-title">
+          <span class="icon">⚡</span> Agent Pipeline
+        </div>
+        <div class="pipeline-steps" id="pipelineSteps">
+          <div class="pipeline-step" data-agent="1">
+            <div class="step-indicator">1</div>
+            <div class="step-info">
+              <div class="step-name">Context Extraction</div>
+              <div class="step-status">Waiting</div>
+            </div>
+            <div class="step-time" data-time></div>
+          </div>
+          <div class="pipeline-step" data-agent="2">
+            <div class="step-indicator">2</div>
+            <div class="step-info">
+              <div class="step-name">Summarization</div>
+              <div class="step-status">Waiting</div>
+            </div>
+            <div class="step-time" data-time></div>
+          </div>
+          <div class="pipeline-step" data-agent="3">
+            <div class="step-indicator">3</div>
+            <div class="step-info">
+              <div class="step-name">Action Items</div>
+              <div class="step-status">Waiting</div>
+            </div>
+            <div class="step-time" data-time></div>
+          </div>
+          <div class="pipeline-step" data-agent="4">
+            <div class="step-indicator">4</div>
+            <div class="step-info">
+              <div class="step-name">Prioritization</div>
+              <div class="step-status">Waiting</div>
+            </div>
+            <div class="step-time" data-time></div>
+          </div>
+          <div class="pipeline-step" data-agent="5">
+            <div class="step-indicator">5</div>
+            <div class="step-info">
+              <div class="step-name">Jira + Notion</div>
+              <div class="step-status">Waiting</div>
+            </div>
+            <div class="step-time" data-time></div>
+          </div>
+          <div class="pipeline-step" data-agent="6">
+            <div class="step-indicator">6</div>
+            <div class="step-info">
+              <div class="step-name">Stakeholder Email</div>
+              <div class="step-status">Waiting</div>
+            </div>
+            <div class="step-time" data-time></div>
+          </div>
+          <div class="pipeline-step" data-agent="7">
+            <div class="step-indicator">7</div>
+            <div class="step-info">
+              <div class="step-name">Quality Audit</div>
+              <div class="step-status">Waiting</div>
+            </div>
+            <div class="step-time" data-time></div>
+          </div>
+          <div class="pipeline-step" data-agent="8">
+            <div class="step-indicator">8</div>
+            <div class="step-info">
+              <div class="step-name">Auto-Correction</div>
+              <div class="step-status">Waiting</div>
+            </div>
+            <div class="step-time" data-time></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Output Section -->
+      <div class="output-section" id="outputSection">
+        <div class="output-tabs" id="outputTabs">
+          <button class="tab-btn active" data-tab="summary">📋 Summary</button>
+          <button class="tab-btn" data-tab="decisions">⚡ Decisions</button>
+          <button class="tab-btn" data-tab="actions">✅ Actions</button>
+          <button class="tab-btn" data-tab="priorities">📊 Priorities</button>
+          <button class="tab-btn" data-tab="jira">🔗 Jira</button>
+          <button class="tab-btn" data-tab="notion">📓 Notion</button>
+          <button class="tab-btn" data-tab="email">📧 Email</button>
+          <button class="tab-btn" data-tab="audit">🧪 Audit</button>
+        </div>
+
+        <!-- Summary Tab -->
+        <div class="tab-content active" id="tab-summary">
+          <div class="output-card">
+            <div class="output-card-header">
+              <h3>📋 Meeting Summary</h3>
+              <button class="btn-copy" data-copy="summary" type="button">📋 Copy</button>
+            </div>
+            <div class="summary-text" id="summaryContent"></div>
+          </div>
+        </div>
+
+        <!-- Decisions Tab -->
+        <div class="tab-content" id="tab-decisions">
+          <div class="output-card">
+            <div class="output-card-header">
+              <h3>⚡ Key Decisions</h3>
+              <button class="btn-copy" data-copy="decisions" type="button">📋 Copy</button>
+            </div>
+            <ul class="decisions-list" id="decisionsContent"></ul>
+          </div>
+        </div>
+
+        <!-- Actions Tab -->
+        <div class="tab-content" id="tab-actions">
+          <div class="output-card">
+            <div class="output-card-header">
+              <h3>✅ Action Items</h3>
+              <button class="btn-copy" data-copy="actions" type="button">📋 Copy</button>
+            </div>
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Owner</th>
+                  <th>Deadline</th>
+                  <th>Confidence</th>
+                  <th>Source</th>
+                  <th>Dependencies</th>
+                </tr>
+              </thead>
+              <tbody id="actionsContent"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Priorities Tab -->
+        <div class="tab-content" id="tab-priorities">
+          <div class="output-card">
+            <div class="output-card-header">
+              <h3>📊 Prioritized Tasks</h3>
+              <button class="btn-copy" data-copy="priorities" type="button">📋 Copy</button>
+            </div>
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th>Task</th>
+                  <th>Priority</th>
+                  <th>Impact</th>
+                  <th>Effort</th>
+                  <th>Type</th>
+                  <th>Group</th>
+                </tr>
+              </thead>
+              <tbody id="prioritiesContent"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Jira Tab -->
+        <div class="tab-content" id="tab-jira">
+          <div class="output-card">
+            <div class="output-card-header">
+              <h3>🔗 Jira-Ready Tasks</h3>
+              <button class="btn-copy" data-copy="jira" type="button">📋 Copy</button>
+            </div>
+            <div class="jira-cards" id="jiraContent"></div>
+          </div>
+        </div>
+
+        <!-- Notion Tab -->
+        <div class="tab-content" id="tab-notion">
+          <div class="output-card">
+            <div class="output-card-header">
+              <h3>📓 Notion Document</h3>
+              <button class="btn-copy" data-copy="notion" type="button">📋 Copy</button>
+            </div>
+            <div class="notion-doc" id="notionContent"></div>
+          </div>
+        </div>
+
+        <!-- Email Tab -->
+        <div class="tab-content" id="tab-email">
+          <div class="output-card">
+            <div class="output-card-header">
+              <h3>📧 Stakeholder Email</h3>
+              <button class="btn-copy" data-copy="email" type="button">📋 Copy</button>
+            </div>
+            <div id="emailContent"></div>
+          </div>
+        </div>
+
+        <!-- Audit Tab -->
+        <div class="tab-content" id="tab-audit">
+          <div class="output-card">
+            <div class="output-card-header">
+              <h3>🧪 Quality Audit</h3>
+            </div>
+            <div id="auditContent"></div>
+          </div>
+        </div>
+
+        <!-- Download Bar -->
+        <div class="download-bar">
+          <button class="btn-download" id="btnDownloadJSON" type="button">📥 Download Full JSON</button>
+          <button class="btn-download" id="btnDownloadNotion" type="button">📓 Download Notion Doc</button>
+        </div>
+      </div>
+
+    </div><!-- /main-grid -->
+  </div><!-- /app-container -->
+
+  <script src="app.js"></script>
+</body>
+</html>
