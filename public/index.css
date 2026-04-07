@@ -253,13 +253,13 @@ body { background-color: var(--bg-deep); color: var(--text-main); line-height: 1
 .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
 .card-footer span { font-size: 11px; color: var(--text-dim); }
 .btn-orchestrate {
-  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
-  color: white; border: none; padding: 12px 36px;
-  border-radius: 10px; font-weight: 700; font-size: 13px;
+  background: #FFFFFF;
+  color: #000000; border: none; padding: 12px 36px;
+  border-radius: 10px; font-weight: 800; font-size: 14px;
   cursor: pointer; transition: var(--transition);
   letter-spacing: 0.3px;
 }
-.btn-orchestrate:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(99,102,241,0.35); }
+.btn-orchestrate:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(255,255,255,0.25); background: #F0F0F0; }
 
 /* ═══ Mission Control ═══ */
 .header-title-group { flex: 1; }
