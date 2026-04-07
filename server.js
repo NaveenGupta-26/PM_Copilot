@@ -4,7 +4,9 @@
  */
 require('dotenv').config();
 const express = require('express');
+const session = require('express-session');
 const path = require('path');
+const cors = require('cors');
 
 // Agents
 const { extractCore } = require('./agents/coreExtraction');
@@ -16,13 +18,42 @@ const { audit } = require('./agents/audit');
 const { correct } = require('./agents/correction');
 const { synthesize } = require('./agents/synthesizer');
 const { splitTranscript } = require('./lib/chunker');
+const jira = require('./lib/integrations/jira');
+const notion = require('./lib/integrations/notion');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const MAX_CORRECTION_LOOPS = 3;
 
 app.use(express.json({ limit: '5mb' }));
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'pm-copilot-secret-key',
+  resave: false,
+  saveUninitialized: true,
+  cookie: { secure: process.env.NODE_ENV === 'production', sameSite: 'none' } // Required for cross-site sessions in production
+}));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use(cors()); // Allow all origins for the API to talk to Netlify
+
+// Integration status (Config + Authed)
+app.get('/api/auth/status', (req, res) => {
+  res.json({
+    jira: !!req.session.jiraToken,
+    notion: !!req.session.notionToken,
+    config: {
+      jira: !!(process.env.JIRA_CLIENT_ID && process.env.JIRA_CLIENT_SECRET),
+      notion: !!(process.env.NOTION_CLIENT_ID && process.env.NOTION_CLIENT_SECRET)
+    }
+  });
+});
+
+// Config status for UI hints
+app.get('/api/config/status', (req, res) => {
+  res.json({
+    jira: !!(process.env.JIRA_CLIENT_ID && process.env.JIRA_CLIENT_SECRET),
+    notion: !!(process.env.NOTION_CLIENT_ID && process.env.NOTION_CLIENT_SECRET)
+  });
+});
 
 // Health check
 app.get('/api/health', (req, res) => {
@@ -55,7 +86,10 @@ app.post('/api/process', async (req, res) => {
     // Helper: safely extract from agent response
     const safe = (result, key, fallback) => {
       if (!result || typeof result !== 'object') return fallback;
-      return result[key] !== undefined ? result[key] : fallback;
+      if (result[key] !== undefined && result[key] !== null && result[key] !== '') return result[key];
+      // Fallback: If 'summary' is requested but missing, and we have 'raw' LLM text, use it.
+      if (key === 'summary' && result.raw && result.raw.length > 10) return result.raw;
+      return fallback;
     };
 
     const delay = (ms) => new Promise(r => setTimeout(r, ms));
@@ -112,7 +146,6 @@ app.post('/api/process', async (req, res) => {
     sendEvent('agent_output', { agent: 3, name: 'Action Items (Cleaned)', data: { action_items: actionItems } });
 
     await delay(1500);
-
     // ── Prioritize the CLEANED items (Agent 4) ──
     sendEvent('progress', { agent: 4, name: 'Prioritization', status: 'running' });
     const priorityResult = await prioritize(actionItems) || {};
@@ -183,8 +216,9 @@ app.post('/api/process', async (req, res) => {
 
       // For Audit/Correction, use a SAFE window of the transcript to avoid 413
       // We take the head and tail of the transcript (most important for context/conclusion)
-      const safeTranscript = transcript.length > 12000 
-        ? transcript.substring(0, 6000) + "\n... [LONG TRANSCRIPT OMITTED] ...\n" + transcript.substring(transcript.length - 6000)
+      // Reduced from 12k to 7k to handle 6k TPM Groq limits
+      const safeTranscript = transcript.length > 7000 
+        ? transcript.substring(0, 3500) + "\n... [LONG TRANSCRIPT OMITTED] ...\n" + transcript.substring(transcript.length - 3500)
         : transcript;
 
       let rawAudit = null;
@@ -214,8 +248,8 @@ app.post('/api/process', async (req, res) => {
       if (pass < MAX_CORRECTION_LOOPS) {
         sendEvent('progress', { agent: 8, name: `Correction (Pass ${pass}/${MAX_CORRECTION_LOOPS - 1})`, status: 'running' });
 
-        const safeTranscript = transcript.length > 12000 
-          ? transcript.substring(0, 6000) + "\n... [LONG TRANSCRIPT OMITTED] ...\n" + transcript.substring(transcript.length - 6000)
+        const safeTranscript = transcript.length > 7000 
+          ? transcript.substring(0, 3500) + "\n... [LONG TRANSCRIPT OMITTED] ...\n" + transcript.substring(transcript.length - 3500)
           : transcript;
 
         let corrected = null;
@@ -231,16 +265,58 @@ app.post('/api/process', async (req, res) => {
         sendEvent('progress', { agent: 8, name: `Correction (Pass ${pass}/${MAX_CORRECTION_LOOPS - 1})`, status: 'done' });
         sendEvent('agent_output', { agent: 8, name: `Correction (Pass ${pass}/${MAX_CORRECTION_LOOPS - 1})`, data: corrected });
 
-        // Merge corrections
-        if (corrected && Object.keys(corrected).length > 1) {
-          // Deep merge or replacement of keys present in correction
-          fullOutput = {
-            ...fullOutput,
-            ...corrected
-          };
+        // Merge corrections — ONLY overwrite if the new data is valid and non-empty.
+        if (corrected && typeof corrected === 'object') {
+          Object.keys(corrected).forEach(k => {
+            const newVal = corrected[k];
+            // Safe overwrite: must be non-empty, and if it's an array, must contain items.
+            const isValid = newVal !== undefined && newVal !== null && newVal !== '';
+            const isNonEmptyArray = Array.isArray(newVal) && newVal.length > 0;
+            const isNonEmptyString = typeof newVal === 'string' && newVal.trim().length > 10;
+            
+            if (isValid && (isNonEmptyArray || isNonEmptyString || typeof newVal === 'object')) {
+              console.log(`[Merger] Updating field: ${k} (${typeof newVal === 'string' ? newVal.length : (Array.isArray(newVal) ? newVal.length : 'obj')} units)`);
+              fullOutput[k] = newVal;
+            } else {
+              console.log(`[Merger] Skipping empty/weak update for field: ${k}`);
+            }
+          });
         }
       }
     }
+
+    // ── FINAL DATA POLISH (Merge Priorities & Metadata) ──
+    const pTasks = safe(priorityResult, 'prioritized_tasks', []);
+    const cleanT = (t) => t ? t.toString().toLowerCase().replace(/[^a-z0-9]/g, '').replace(/\s/g, '') : '';
+    
+    fullOutput.action_items = safe(fullOutput, 'action_items', []).map((item, idx) => {
+      // 1. Try exact normalized match
+      let match = pTasks.find(pt => cleanT(pt.title) === cleanT(item.title));
+      
+      // 2. Try partial match (if one title contains the other)
+      if (!match) {
+          match = pTasks.find(pt => {
+              const ptC = cleanT(pt.title);
+              const itC = cleanT(item.title);
+              return ptC.includes(itC) || itC.includes(ptC);
+          });
+      }
+
+      // 3. Fallback: Match by index if lengths align
+      if (!match && pTasks.length === fullOutput.action_items.length) {
+          match = pTasks[idx];
+      }
+      
+      if (match) {
+        return { 
+          ...item, 
+          priority: match.priority, 
+          impact: match.impact, 
+          effort: match.effort 
+        };
+      }
+      return item;
+    });
 
     // Final approval is based on the last audit pass
     const approved = auditResult && auditResult.approval_status === 'Approved';
@@ -261,9 +337,133 @@ app.post('/api/process', async (req, res) => {
   }
 });
 
+// ── Auth & Sync Routes ──
+
+// Jira Auth
+app.get('/api/auth/jira/login', (req, res) => {
+  const state = Math.random().toString(36).substring(7);
+  req.session.jiraState = state;
+  res.redirect(jira.getAuthUrl(state));
+});
+
+app.get('/api/auth/jira/callback', async (req, res) => {
+  const { code, state } = req.query;
+  if (state !== req.session.jiraState) return res.status(403).send('Invalid state');
+  
+  try {
+    const tokenData = await jira.exchangeCodeForToken(code);
+    const cloudId = await jira.getCloudId(tokenData.access_token);
+    req.session.jiraToken = tokenData.access_token;
+    req.session.jiraCloudId = cloudId;
+    res.send('<script>window.opener.postMessage("jira_connected", "*"); window.close();</script>');
+  } catch (err) {
+    res.status(500).send(`Auth failed: ${err.message}`);
+  }
+});
+
+// Notion Auth
+app.get('/api/auth/notion/login', (req, res) => {
+  const state = Math.random().toString(36).substring(7);
+  req.session.notionState = state;
+  res.redirect(notion.getAuthUrl(state));
+});
+
+app.get('/api/auth/notion/callback', async (req, res) => {
+  const { code, state } = req.query;
+  if (state !== req.session.notionState) return res.status(403).send('Invalid state');
+  
+  try {
+    const tokenData = await notion.exchangeCodeForToken(code);
+    req.session.notionToken = tokenData.access_token;
+    // req.session.notionUser = tokenData.owner || {};
+    res.send('<script>window.opener.postMessage("notion_connected", "*"); window.close();</script>');
+  } catch (err) {
+    res.status(500).send(`Auth failed: ${err.message}`);
+  }
+});
+
+// Sync Execution
+app.post('/api/sync/jira', async (req, res) => {
+  if (!req.session.jiraToken) return res.status(401).json({ error: 'Jira not connected' });
+  const { tasks, projectKey } = req.body;
+  
+  try {
+    const results = [];
+    for (const task of tasks) {
+      const result = await jira.createIssue(req.session.jiraToken, req.session.jiraCloudId, {
+        summary: task.summary || task.title,
+        description: task.description,
+        projectKey: projectKey || 'PROJ',
+        issueType: task.issue_type || 'Task',
+        priority: task.priority || 'Medium'
+      });
+      results.push(result);
+    }
+    res.json({ success: true, count: results.length, results });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/sync/notion', async (req, res) => {
+  if (!req.session.notionToken) return res.status(401).json({ error: 'Notion not connected' });
+  const { title, content, parentId } = req.body;
+  
+  try {
+    const result = await notion.createPage(req.session.notionToken, parentId || 'none', title, content);
+    res.json({ success: true, result });
+  } catch (err) {
+    // Notion often requires a specific parentId, if none provided it might fail
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Session History Endpoints ──
+const storage = require('./lib/storage');
+
+app.get('/api/sessions', (req, res) => {
+  try {
+    const sessions = storage.listSessions();
+    res.json(sessions);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/sessions/:id', (req, res) => {
+  try {
+    const session = storage.loadSession(req.params.id);
+    if (!session) return res.status(404).json({ error: 'Session not found' });
+    res.json(session);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.post('/api/sessions', (req, res) => {
+  try {
+    const { id, transcript, output, approved, audit } = req.body;
+    const session = storage.saveSession(id || `session_${Date.now()}`, { transcript, output, approved, audit });
+    res.json({ success: true, session });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.delete('/api/sessions/:id', (req, res) => {
+  try {
+    const deleted = storage.deleteSession(req.params.id);
+    res.json({ success: deleted });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.listen(PORT, () => {
-  console.log(`\n🚀 PM Copilot running at http://localhost:${PORT}`);
+  console.log(`\n🚀 PM Copilot v5.0 running at http://localhost:${PORT}`);
   console.log(`📡 Using Groq model: ${process.env.GROQ_MODEL || 'llama-3.1-8b-instant'}`);
   console.log(`⚡ Backend: Groq Cloud (free, ~2s per agent call)`);
-  console.log(`🔄 Max correction loops: ${MAX_CORRECTION_LOOPS}\n`);
+  console.log(`🔄 Max correction loops: ${MAX_CORRECTION_LOOPS}`);
+  console.log(`📂 Session storage: ./data/sessions/\n`);
 });
+

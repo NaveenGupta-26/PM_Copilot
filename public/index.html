@@ -1,268 +1,459 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="PM Copilot — AI-powered multi-agent meeting transcript processor. Generates summaries, action items, Jira tasks, Notion docs, and stakeholder emails.">
-  <title>PM Copilot — Product Management AI</title>
+  <meta name="description"
+    content="PM Copilot — AI-powered multi-agent meeting transcript processor. Generates summaries, action items, Jira tasks, Notion docs, and stakeholder emails.">
+  <title>PM Copilot — Obsidian Architect</title>
   <link rel="stylesheet" href="index.css">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 </head>
+
 <body>
-  <div class="app-container">
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
 
-    <!-- ── Header ── -->
-    <header class="app-header">
-      <div class="logo-group">
-        <div class="logo-icon">🧠</div>
-        <div class="logo-text">
-          <h1>PM Copilot</h1>
-          <p>Multi-Agent Transcript Processor</p>
-        </div>
+  <div class="app-layout">
+
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">PM Copilot</div>
+        <div class="brand-status" id="brandStatus">CONNECTING...</div>
       </div>
-      <div class="header-badge">
-        <span class="dot" id="ollamaStatus"></span>
-        <span id="ollamaLabel">Groq: Checking...</span>
-      </div>
-    </header>
 
-    <!-- ── Main Grid ── -->
-    <div class="main-grid">
+      <nav class="sidebar-nav">
+        <a href="#" class="nav-item active" data-view="command-center">
+          <span class="nav-icon">🎮</span> <span>Command Center</span>
+        </a>
+        <a href="#" class="nav-item" data-view="mission-control">
+          <span class="nav-icon">🚀</span> <span>Mission Control</span>
+        </a>
+        <a href="#" class="nav-item" data-view="reports">
+          <span class="nav-icon">💎</span> <span>Results</span>
+        </a>
+        <a href="#" class="nav-item" data-view="agent-logs">
+          <span class="nav-icon">📋</span> <span>Agent Logs</span>
+        </a>
+        <a href="#" class="nav-item" data-view="data-pipeline">
+          <span class="nav-icon">📊</span> <span>Data Pipeline</span>
+        </a>
+        <a href="#" class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙️</span> <span>Settings</span>
+        </a>
+      </nav>
 
-      <!-- Input Panel -->
-      <div class="glass-card input-panel">
-        <div class="card-title">
-          <span class="icon">📝</span> Meeting Transcript
-        </div>
-        <textarea
-          id="transcriptInput"
-          class="transcript-input"
-          placeholder="Paste your meeting transcript here...
-
-Example:
-Sarah (PM): Let's kick off the sprint planning. We need to discuss the checkout redesign.
-Mike (Eng): The current checkout has a 34% drop-off rate. I think we should simplify the form.
-Lisa (Design): I've mocked up a single-page checkout. Can share the Figma by Thursday.
-Sarah: Great. Mike, can you estimate the engineering effort?
-Mike: Probably 2 sprints. We'll need to update the payment API too.
-Sarah: Let's prioritize this. Lisa, get the mocks to Mike by Thursday. Mike, start the API work in parallel..."
-        ></textarea>
-        <div class="input-footer">
-          <span class="char-count" id="charCount">0 characters</span>
-          <button class="btn-process" id="btnProcess" type="button">
-            <div class="spinner"></div>
-            <span class="btn-text">🚀 Process Transcript</span>
-          </button>
+      <!-- Session History -->
+      <div class="session-history" id="sessionHistory">
+        <div class="session-history-title">Recent Sessions</div>
+        <div id="sessionList">
+          <!-- Populated by JS -->
         </div>
       </div>
 
-      <!-- Pipeline Tracker -->
-      <div class="glass-card pipeline-panel">
-        <div class="card-title">
-          <span class="icon">⚡</span> Agent Pipeline
-        </div>
-        <div class="pipeline-steps" id="pipelineSteps">
-          <div class="pipeline-step" data-agent="1">
-            <div class="step-indicator">1</div>
-            <div class="step-info">
-              <div class="step-name">Context Extraction</div>
-              <div class="step-status">Waiting</div>
-            </div>
-            <div class="step-time" data-time></div>
-          </div>
-          <div class="pipeline-step" data-agent="2">
-            <div class="step-indicator">2</div>
-            <div class="step-info">
-              <div class="step-name">Summarization</div>
-              <div class="step-status">Waiting</div>
-            </div>
-            <div class="step-time" data-time></div>
-          </div>
-          <div class="pipeline-step" data-agent="3">
-            <div class="step-indicator">3</div>
-            <div class="step-info">
-              <div class="step-name">Action Items</div>
-              <div class="step-status">Waiting</div>
-            </div>
-            <div class="step-time" data-time></div>
-          </div>
-          <div class="pipeline-step" data-agent="4">
-            <div class="step-indicator">4</div>
-            <div class="step-info">
-              <div class="step-name">Prioritization</div>
-              <div class="step-status">Waiting</div>
-            </div>
-            <div class="step-time" data-time></div>
-          </div>
-          <div class="pipeline-step" data-agent="5">
-            <div class="step-indicator">5</div>
-            <div class="step-info">
-              <div class="step-name">Jira + Notion</div>
-              <div class="step-status">Waiting</div>
-            </div>
-            <div class="step-time" data-time></div>
-          </div>
-          <div class="pipeline-step" data-agent="6">
-            <div class="step-indicator">6</div>
-            <div class="step-info">
-              <div class="step-name">Stakeholder Email</div>
-              <div class="step-status">Waiting</div>
-            </div>
-            <div class="step-time" data-time></div>
-          </div>
-          <div class="pipeline-step" data-agent="7">
-            <div class="step-indicator">7</div>
-            <div class="step-info">
-              <div class="step-name">Quality Audit</div>
-              <div class="step-status">Waiting</div>
-            </div>
-            <div class="step-time" data-time></div>
-          </div>
-          <div class="pipeline-step" data-agent="8">
-            <div class="step-indicator">8</div>
-            <div class="step-info">
-              <div class="step-name">Auto-Correction</div>
-              <div class="step-status">Waiting</div>
-            </div>
-            <div class="step-time" data-time></div>
+      <div class="sidebar-footer">
+        <div class="user-profile">
+          <div class="user-avatar">PM</div>
+          <div class="user-info">
+            <span class="user-name">Product Manager</span>
+            <span class="user-role">Copilot Pro</span>
           </div>
         </div>
       </div>
+    </aside>
 
-      <!-- Output Section -->
-      <div class="output-section" id="outputSection">
-        <div class="output-tabs" id="outputTabs">
-          <button class="tab-btn active" data-tab="summary">📋 Summary</button>
-          <button class="tab-btn" data-tab="decisions">⚡ Decisions</button>
-          <button class="tab-btn" data-tab="actions">✅ Actions</button>
-          <button class="tab-btn" data-tab="priorities">📊 Priorities</button>
-          <button class="tab-btn" data-tab="jira">🔗 Jira</button>
-          <button class="tab-btn" data-tab="notion">📓 Notion</button>
-          <button class="tab-btn" data-tab="email">📧 Email</button>
-          <button class="tab-btn" data-tab="audit">🧪 Audit</button>
+    <!-- ── Main Content ── -->
+    <main class="main-content">
+
+      <!-- Header -->
+      <header class="main-header">
+        <div class="header-breadcrumb">
+          <nav class="breadcrumb-tabs">
+            <button class="nav-tab active" data-tab="summary">Summary</button>
+            <button class="nav-tab" data-tab="decisions">Decisions</button>
+            <button class="nav-tab" data-tab="actions">Actions</button>
+            <button class="nav-tab" data-tab="priorities">Priorities</button>
+            <button class="nav-tab" data-tab="jira">Jira</button>
+            <button class="nav-tab" data-tab="notion">Notion</button>
+            <button class="nav-tab" data-tab="email">Email</button>
+            <button class="nav-tab" data-tab="audit">Audit</button>
+          </nav>
         </div>
+        <div class="header-actions">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" placeholder="Search parameters...">
+          </div>
+          <button class="icon-btn" title="Notifications">🔔</button>
+          <button class="btn-primary" id="btnExportAll">Export PDF</button>
+        </div>
+      </header>
 
-        <!-- Summary Tab -->
-        <div class="tab-content active" id="tab-summary">
-          <div class="output-card">
-            <div class="output-card-header">
-              <h3>📋 Meeting Summary</h3>
-              <button class="btn-copy" data-copy="summary" type="button">📋 Copy</button>
+      <!-- View: Command Center -->
+      <section class="page-view active" id="view-command-center">
+        <div class="view-header">
+          <div>
+            <h2>Command Center</h2>
+            <p>Initialize agent orchestration by providing meeting context.</p>
+          </div>
+        </div>
+        <div class="card-grid">
+          <div class="glass-card input-card">
+            <div class="card-header">
+              <span class="card-icon">📝</span>
+              <h3>Meeting Transcript</h3>
             </div>
-            <div class="summary-text" id="summaryContent"></div>
+            <textarea id="transcriptInput" class="transcript-input"
+              placeholder="Paste your meeting transcript here...&#10;&#10;Example: 'John: We need to finalize the Q2 roadmap. Sarah: I agree, let's prioritize the mobile app redesign...'"></textarea>
+            <div class="card-footer">
+              <span id="charCount">0 characters</span>
+              <button class="btn-orchestrate" id="btnProcess">
+                <span class="btn-text">⚡ Generate</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View: Mission Control -->
+      <section class="page-view" id="view-mission-control">
+        <div class="view-header">
+          <div class="header-title-group">
+            <h2>Mission Control</h2>
+            <p>Autonomous agent orchestration pipeline.</p>
+          </div>
+          <div class="mission-status-card" id="auditStatusIndicator">
+            <span class="status-label">AUDIT STATUS</span>
+            <div class="status-value">Waiting <span class="pass-count">0/3</span></div>
           </div>
         </div>
 
-        <!-- Decisions Tab -->
-        <div class="tab-content" id="tab-decisions">
-          <div class="output-card">
-            <div class="output-card-header">
-              <h3>⚡ Key Decisions</h3>
-              <button class="btn-copy" data-copy="decisions" type="button">📋 Copy</button>
+        <div class="pipeline-container">
+          <div class="pipeline-stepper" id="pipelineStepper">
+            <div class="step" data-agent="1">
+              <div class="step-circle">01</div>
+              <div class="step-label">Extraction</div>
+              <div class="step-sub">QUEUED</div>
             </div>
-            <ul class="decisions-list" id="decisionsContent"></ul>
+            <div class="step-connector"></div>
+            <div class="step" data-agent="2">
+              <div class="step-circle">02</div>
+              <div class="step-label">Cleanup</div>
+              <div class="step-sub">QUEUED</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step" data-agent="4">
+              <div class="step-circle">03</div>
+              <div class="step-label">Priority</div>
+              <div class="step-sub">QUEUED</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step" data-agent="5">
+              <div class="step-circle">04</div>
+              <div class="step-label">Jira+Notion</div>
+              <div class="step-sub">QUEUED</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step" data-agent="6">
+              <div class="step-circle">05</div>
+              <div class="step-label">Email</div>
+              <div class="step-sub">QUEUED</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step" data-agent="7">
+              <div class="step-circle">06</div>
+              <div class="step-label">Audit</div>
+              <div class="step-sub">QUEUED</div>
+            </div>
+            <div class="step-connector"></div>
+            <div class="step" data-agent="8">
+              <div class="step-circle">07</div>
+              <div class="step-label">Correction</div>
+              <div class="step-sub">QUEUED</div>
+            </div>
           </div>
         </div>
+      </section>
 
-        <!-- Actions Tab -->
-        <div class="tab-content" id="tab-actions">
-          <div class="output-card">
-            <div class="output-card-header">
-              <h3>✅ Action Items</h3>
-              <button class="btn-copy" data-copy="actions" type="button">📋 Copy</button>
+      <!-- View: Reports -->
+      <section class="page-view" id="view-reports">
+        <div class="reports-container">
+
+          <!-- Summary Tab -->
+          <div class="report-tab active" data-report="summary">
+            <div class="report-header"><h2>Meeting Summary</h2></div>
+            <div class="glass-card detailed-report">
+              <div id="summaryContent" class="formatted-text">
+                <div class="report-placeholder">
+                  <div class="empty-icon">✨</div>
+                  <p>Intelligence scan ready — run a transcript through Mission Control to synthesize artifacts.</p>
+                  <div class="empty-hint">Navigate to Command Center → Paste transcript → Generate</div>
+                </div>
+              </div>
             </div>
-            <table class="items-table">
-              <thead>
-                <tr>
-                  <th>Task</th>
-                  <th>Owner</th>
-                  <th>Deadline</th>
-                  <th>Confidence</th>
-                  <th>Source</th>
-                  <th>Dependencies</th>
-                </tr>
-              </thead>
-              <tbody id="actionsContent"></tbody>
-            </table>
           </div>
-        </div>
 
-        <!-- Priorities Tab -->
-        <div class="tab-content" id="tab-priorities">
-          <div class="output-card">
-            <div class="output-card-header">
+          <!-- Decisions Tab -->
+          <div class="report-tab" data-report="decisions">
+            <div class="report-header"><h2>Key Decisions</h2><p>Strategic outcomes and consensus reached.</p></div>
+            <div class="glass-card detailed-report"><ul id="decisionsContent" class="decisions-list"></ul></div>
+          </div>
+
+          <!-- Actions Tab -->
+          <div class="report-tab" data-report="actions">
+            <div class="report-header"><h2>Action Items</h2><p>Executable task vectors identified from meeting intelligence.</p></div>
+            <div class="glass-card" style="overflow-x: auto;">
+              <table class="premium-table">
+                <thead><tr><th>TASK</th><th>OWNER</th><th>PRIORITY</th><th>CONFIDENCE</th><th>ACTIONS</th></tr></thead>
+                <tbody id="actionsContent"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Priorities Tab -->
+          <div class="report-tab" data-report="priorities">
+            <div class="priority-heading">
               <h3>📊 Prioritized Tasks</h3>
-              <button class="btn-copy" data-copy="priorities" type="button">📋 Copy</button>
+              <button class="btn-secondary" onclick="app.copyToClipboard('priorities')">Copy List</button>
             </div>
-            <table class="items-table">
-              <thead>
-                <tr>
-                  <th>Task</th>
-                  <th>Priority</th>
-                  <th>Impact</th>
-                  <th>Effort</th>
-                  <th>Type</th>
-                  <th>Group</th>
-                </tr>
-              </thead>
-              <tbody id="prioritiesContent"></tbody>
-            </table>
+            <div class="priority-table-container">
+              <table class="priority-table">
+                <thead><tr><th>Task</th><th>Priority</th><th>Impact</th><th>Effort</th><th>Type</th><th>Group</th></tr></thead>
+                <tbody id="priorityTableBody"></tbody>
+              </table>
+            </div>
+            <div class="matrix-section-label">Impact vs Effort Matrix</div>
+            <div class="matrix-grid">
+              <div class="matrix-labels-x" style="position:relative;flex:1;">
+                <div class="glass-card matrix-map">
+                  <div class="quadrant-placeholder">
+                    <div class="q-label high-impact">High Impact</div>
+                    <div class="q-label high-effort">High Effort</div>
+                    <div class="q-label low-impact">Low Impact</div>
+                    <div class="q-label low-effort">Low Effort</div>
+                    <div class="matrix-center"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="matrix-sidebar">
+                <div class="stat-card" id="topCandidateCard">
+                  <span class="tag">TOP CANDIDATE</span>
+                  <h4 id="topCandidateTitle">--</h4>
+                  <div class="confidence-row"><span>Confidence</span><span id="topCandidateConfidence">--%</span></div>
+                  <div class="stat-progress"><div style="width:0%" id="topCandidateBar"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Jira Tab -->
+          <div class="report-tab" data-report="jira">
+            <div class="report-header">
+              <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
+                <div><h2>Jira-Ready Tasks</h2><p>Formatted for instant import.</p></div>
+                <div class="connection-status" id="jiraStatus">
+                  <span class="status-dot"></span>
+                  <span class="status-text">DISCONNECTED</span>
+                  <button class="btn-small" onclick="app.connect('jira')">CONNECT</button>
+                </div>
+              </div>
+            </div>
+            <div class="glass-card" style="margin-bottom:16px;padding:16px;display:flex;gap:14px;align-items:center;">
+              <div style="flex:1;">
+                <label style="font-size:9px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:700;letter-spacing:1px;">TARGET PROJECT KEY</label>
+                <input type="text" id="jiraProjectKey" value="PROJ" class="setting-input" style="width:100%;">
+              </div>
+              <button class="btn-primary" id="btnSyncJira" onclick="app.sync('jira')" disabled>SYNC TO JIRA</button>
+            </div>
+            <div class="integration-cards" id="jiraContent"></div>
+            <div class="tab-footer"><button class="btn-secondary" onclick="app.copyToClipboard('jira')">COPY JIRA DATA</button></div>
+          </div>
+
+          <!-- Notion Tab -->
+          <div class="report-tab" data-report="notion">
+            <div class="report-header">
+              <div style="display:flex;justify-content:space-between;align-items:center;width:100%;">
+                <div><h2>Notion Documentation</h2><p>Structured markdown with kanban boards.</p></div>
+                <div class="connection-status" id="notionStatus">
+                  <span class="status-dot"></span>
+                  <span class="status-text">DISCONNECTED</span>
+                  <button class="btn-small" onclick="app.connect('notion')">CONNECT</button>
+                </div>
+              </div>
+            </div>
+            <div class="glass-card" style="margin-bottom:16px;padding:16px;display:flex;gap:14px;align-items:center;">
+              <div style="flex:1;">
+                <label style="font-size:9px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:700;letter-spacing:1px;">PARENT PAGE ID (OPTIONAL)</label>
+                <input type="text" id="notionParentId" placeholder="Paste Notion Page ID..." class="setting-input" style="width:100%;">
+              </div>
+              <button class="btn-primary" id="btnSyncNotion" onclick="app.sync('notion')" disabled>SYNC TO NOTION</button>
+            </div>
+            <div class="glass-card detailed-report" id="notionContent"></div>
+            <div class="tab-footer"><button class="btn-secondary" onclick="app.copyToClipboard('notion')">COPY NOTION DOC</button></div>
+          </div>
+
+          <!-- Email Tab -->
+          <div class="report-tab" data-report="email">
+            <div class="report-header"><h2>Stakeholder Email</h2><p>Executive brief for investors and department heads.</p></div>
+            <div class="glass-card detailed-report" id="emailContent"></div>
+            <div class="tab-footer"><button class="btn-secondary" onclick="app.copyToClipboard('email')">COPY EMAIL DRAFT</button></div>
+          </div>
+
+          <!-- Audit Tab -->
+          <div class="report-tab" data-report="audit">
+            <div class="audit-grid">
+              <div class="glass-card">
+                <div class="integrity-header">INTEGRITY: <span id="auditPassLabel">WAITING</span></div>
+                <div class="score-gauge" id="auditScoreGauge">
+                  <svg viewBox="0 0 100 100">
+                    <circle class="bg" cx="50" cy="50" r="45"></circle>
+                    <circle class="meter" id="auditScoreMeter" cx="50" cy="50" r="45" style="stroke-dasharray:283;stroke-dashoffset:283;"></circle>
+                  </svg>
+                  <div class="score-overlay">
+                    <span class="score-value" id="auditScoreValue">--%</span>
+                    <span class="score-text">QUALITY</span>
+                  </div>
+                </div>
+                <div class="score-details">
+                  <div class="detail-item"><span>Consistency</span><strong id="score-consistency">--%</strong></div>
+                  <div class="detail-item"><span>Accuracy</span><strong id="score-accuracy">--%</strong></div>
+                  <div class="detail-item"><span>Completeness</span><strong id="score-completeness">--%</strong></div>
+                  <div class="detail-item"><span>Logic</span><strong id="score-logic">--%</strong></div>
+                </div>
+              </div>
+              <div class="glass-card">
+                <h3 style="font-size:14px;font-weight:800;margin-bottom:16px;">AI Optimizations</h3>
+                <div id="auditOptimizations"><p style="color:var(--text-dim);">Run orchestration to see audit results.</p></div>
+              </div>
+            </div>
           </div>
         </div>
+      </section>
 
-        <!-- Jira Tab -->
-        <div class="tab-content" id="tab-jira">
-          <div class="output-card">
-            <div class="output-card-header">
-              <h3>🔗 Jira-Ready Tasks</h3>
-              <button class="btn-copy" data-copy="jira" type="button">📋 Copy</button>
-            </div>
-            <div class="jira-cards" id="jiraContent"></div>
+      <!-- View: Agent Logs -->
+      <section class="page-view" id="view-agent-logs">
+        <div class="view-header"><h2>Agent Transaction Logs</h2><p>Detailed trace of all agent calls and corrections.</p></div>
+        <div class="glass-card"><div id="fullLogContent" class="log-console"></div></div>
+      </section>
+
+      <!-- View: Data Pipeline -->
+      <section class="page-view" id="view-data-pipeline">
+        <div class="view-header"><h2>Data Pipeline</h2><p>Visual trace of the agent processing chain with timing and token metrics.</p></div>
+        <div class="pipeline-stats-grid">
+          <div class="pipeline-stat-card"><div class="pipeline-stat-value" id="pipelineTotalTime">--</div><div class="pipeline-stat-label">Total Time</div></div>
+          <div class="pipeline-stat-card"><div class="pipeline-stat-value" id="pipelineAgentCount">8</div><div class="pipeline-stat-label">Agents</div></div>
+          <div class="pipeline-stat-card"><div class="pipeline-stat-value" id="pipelinePassCount">0/3</div><div class="pipeline-stat-label">Audit Passes</div></div>
+        </div>
+        <div class="pipeline-flow" id="pipelineFlow">
+          <div class="report-placeholder">
+            <div class="empty-icon">📊</div>
+            <p>Pipeline visualization will appear here after processing a transcript.</p>
           </div>
         </div>
+      </section>
 
-        <!-- Notion Tab -->
-        <div class="tab-content" id="tab-notion">
-          <div class="output-card">
-            <div class="output-card-header">
-              <h3>📓 Notion Document</h3>
-              <button class="btn-copy" data-copy="notion" type="button">📋 Copy</button>
+      <!-- View: Settings -->
+      <section class="page-view" id="view-settings">
+        <div class="view-header"><h2>Settings</h2><p>Configure processing parameters and integrations.</p></div>
+        <div class="settings-grid">
+          <div class="glass-card">
+            <div class="settings-section">
+              <div class="settings-section-title">API Configuration</div>
+              <div class="setting-row">
+                <div><div class="setting-label">Backend URL</div><div class="setting-desc">Server endpoint (leave blank for localhost)</div></div>
+                <input type="text" class="setting-input" id="settingApiUrl" placeholder="https://your-backend.onrender.com">
+              </div>
+              <div class="setting-row">
+                <div><div class="setting-label">LLM Model</div><div class="setting-desc">Groq model for agent processing</div></div>
+                <select class="setting-select" id="settingModel">
+                  <option value="llama-3.1-8b-instant">Llama 3.1 8B (Fast)</option>
+                  <option value="llama-3.1-70b-versatile">Llama 3.1 70B (Quality)</option>
+                  <option value="llama-3.3-70b-versatile">Llama 3.3 70B</option>
+                  <option value="mixtral-8x7b-32768">Mixtral 8x7B</option>
+                </select>
+              </div>
             </div>
-            <div class="notion-doc" id="notionContent"></div>
+            <div class="settings-section">
+              <div class="settings-section-title">Processing</div>
+              <div class="setting-row">
+                <div><div class="setting-label">Max Audit Loops</div><div class="setting-desc">Number of audit/correction passes</div></div>
+                <select class="setting-select" id="settingMaxLoops">
+                  <option value="1">1 Pass</option>
+                  <option value="2">2 Passes</option>
+                  <option value="3" selected>3 Passes (Default)</option>
+                  <option value="5">5 Passes</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <div><div class="setting-label">Auto-save Sessions</div><div class="setting-desc">Save processed transcripts for history</div></div>
+                <label class="toggle-switch"><input type="checkbox" id="settingAutoSave" checked><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+              </div>
+            </div>
+          </div>
+          <div class="glass-card">
+            <div class="settings-section">
+              <div class="settings-section-title">Integrations</div>
+              <div class="setting-row">
+                <div><div class="setting-label">Jira</div><div class="setting-desc" id="jiraSettingStatus">Not connected</div></div>
+                <button class="btn-small" onclick="app.connect('jira')">CONNECT</button>
+              </div>
+              <div class="setting-row">
+                <div><div class="setting-label">Notion</div><div class="setting-desc" id="notionSettingStatus">Not connected</div></div>
+                <button class="btn-small" onclick="app.connect('notion')">CONNECT</button>
+              </div>
+            </div>
+            <div class="settings-section">
+              <div class="settings-section-title">Export</div>
+              <div class="setting-row">
+                <div><div class="setting-label">PDF Filename</div><div class="setting-desc">Template for exported files</div></div>
+                <input type="text" class="setting-input" id="settingPdfName" value="PM_Copilot_Report">
+              </div>
+            </div>
+            <div style="margin-top:20px;">
+              <button class="btn-primary" onclick="app.saveSettings()" style="width:100%;">Save Settings</button>
+            </div>
           </div>
         </div>
+      </section>
 
-        <!-- Email Tab -->
-        <div class="tab-content" id="tab-email">
-          <div class="output-card">
-            <div class="output-card-header">
-              <h3>📧 Stakeholder Email</h3>
-              <button class="btn-copy" data-copy="email" type="button">📋 Copy</button>
-            </div>
-            <div id="emailContent"></div>
-          </div>
-        </div>
+    </main>
+  </div>
 
-        <!-- Audit Tab -->
-        <div class="tab-content" id="tab-audit">
-          <div class="output-card">
-            <div class="output-card-header">
-              <h3>🧪 Quality Audit</h3>
-            </div>
-            <div id="auditContent"></div>
-          </div>
-        </div>
+  <footer>
+    <div class="footer-bar">
+      <span>PM COPILOT ENGINE</span>
+      <span>v5.0.0-obsidian</span>
+      <span id="latencyDisplay">Latency: --ms</span>
+    </div>
+  </footer>
 
-        <!-- Download Bar -->
-        <div class="download-bar">
-          <button class="btn-download" id="btnDownloadJSON" type="button">📥 Download Full JSON</button>
-          <button class="btn-download" id="btnDownloadNotion" type="button">📓 Download Notion Doc</button>
-        </div>
-      </div>
-
-    </div><!-- /main-grid -->
-  </div><!-- /app-container -->
+  <!-- Hidden PDF Export Template -->
+  <div id="pdf-export-container"
+    style="display:none;padding:50px;font-family:'Plus Jakarta Sans',sans-serif;color:#1E293B;background:#FFF;">
+    <div style="border-bottom:2px solid #6366F1;padding-bottom:25px;margin-bottom:40px;text-align:center;">
+      <h1 style="margin:0;color:#0F172A;font-size:28px;font-weight:800;letter-spacing:-1px;">Meeting Intelligence Report</h1>
+      <p style="margin:8px 0 0;color:#64748B;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:2px;" id="pdf-date">Generated on: --</p>
+    </div>
+    <section style="margin-bottom:35px;"><h2 style="font-size:14px;color:#6366F1;border-bottom:1px solid #F1F5F9;padding-bottom:10px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">1. Executive Summary</h2><div id="pdf-summary" style="line-height:1.7;font-size:14px;color:#334155;padding-top:10px;"></div></section>
+    <section style="margin-bottom:35px;"><h2 style="font-size:14px;color:#6366F1;border-bottom:1px solid #F1F5F9;padding-bottom:10px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">2. Strategic Decisions</h2><ul id="pdf-decisions" style="padding-left:20px;line-height:1.7;font-size:14px;color:#334155;padding-top:10px;"></ul></section>
+    <section style="margin-bottom:35px;"><h2 style="font-size:14px;color:#6366F1;border-bottom:1px solid #F1F5F9;padding-bottom:10px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">3. Prioritized Action Plan</h2><table style="width:100%;border-collapse:collapse;margin-top:20px;font-size:12px;border:1px solid #E2E8F0;"><thead><tr style="background:#F8FAFC;text-align:left;color:#475569;"><th style="padding:12px;border:1px solid #E2E8F0;width:50%;">Task</th><th style="padding:12px;border:1px solid #E2E8F0;">Priority</th><th style="padding:12px;border:1px solid #E2E8F0;">Impact</th><th style="padding:12px;border:1px solid #E2E8F0;">Effort</th></tr></thead><tbody id="pdf-priority-body"></tbody></table></section>
+    <section style="margin-bottom:35px;page-break-before:always;"><h2 style="font-size:14px;color:#6366F1;border-bottom:1px solid #F1F5F9;padding-bottom:10px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">4. Detailed Action Items</h2><table style="width:100%;border-collapse:collapse;margin-top:20px;font-size:11px;border:1px solid #E2E8F0;"><thead><tr style="background:#F8FAFC;text-align:left;color:#475569;"><th style="padding:10px;border:1px solid #E2E8F0;">Task</th><th style="padding:10px;border:1px solid #E2E8F0;">Owner</th><th style="padding:10px;border:1px solid #E2E8F0;">Priority</th></tr></thead><tbody id="pdf-actions-body"></tbody></table></section>
+    <section style="margin-bottom:35px;"><h2 style="font-size:14px;color:#6366F1;border-bottom:1px solid #F1F5F9;padding-bottom:10px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">5. Jira Tasks</h2><div id="pdf-jira-content" style="padding-top:10px;"></div></section>
+    <section style="margin-bottom:35px;page-break-before:always;"><h2 style="font-size:14px;color:#6366F1;border-bottom:1px solid #F1F5F9;padding-bottom:10px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">6. Notion Doc</h2><div id="pdf-notion-content" style="padding-top:10px;font-size:12px;line-height:1.6;color:#334155;"></div></section>
+    <section style="margin-bottom:35px;"><h2 style="font-size:14px;color:#6366F1;border-bottom:1px solid #F1F5F9;padding-bottom:10px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">7. Stakeholder Email</h2><div id="pdf-email-content" style="padding:20px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:4px;margin-top:10px;"></div></section>
+    <section style="margin-bottom:35px;"><h2 style="font-size:14px;color:#6366F1;border-bottom:1px solid #F1F5F9;padding-bottom:10px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;">8. Quality Audit</h2><div id="pdf-audit-content" style="padding-top:10px;"></div></section>
+    <div style="margin-top:50px;padding-top:25px;border-top:1px solid #F1F5F9;text-align:center;font-size:9px;color:#94A3B8;text-transform:uppercase;letter-spacing:3px;">Confidential — PM Copilot Obsidian Architect</div>
+  </div>
 
   <script src="app.js"></script>
 </body>
+
 </html>

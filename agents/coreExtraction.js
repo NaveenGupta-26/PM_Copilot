@@ -85,7 +85,7 @@ Extract ONLY specific risks explicitly mentioned or implied.
 Return JSON matching this exact structure:
 
 {
-  "summary": "Concise but comprehensive summary of the overall meeting in AT LEAST ONE FULL PARAGRAPH. Do not limit to one line.",
+  "summary": "Provide a high-fidelity, professional PM-level summary. Focus on INSIGHT DENSITY and STRATEGIC VALUE. If the transcript contains significant depth, provide 3-5 detailed paragraphs (400-600 words). If the transcript is brief, provide a concise, high-impact executive summary (150-300 words). Do NOT repeat points; prioritize IRREPLACEABLE INSIGHTS over raw word count.",
   "key_decisions": ["only decided items"],
   "action_items": [
     {
@@ -101,7 +101,7 @@ Return JSON matching this exact structure:
   "open_questions": ["Any unanswered questions blocking execution"],
   "ambiguities": ["Confusing points needing clarity"],
   "risks": ["Specific, concrete risks ONLY. No generic delays."],
-  "verification_points": ["List 3-5 specific, 1-line key points discussed in THIS text segment to aid verification of longer meetings."]
+  "verification_index": ["List 3-5 specific, 1-line key points discussed in THIS text segment to aid verification of longer meetings."]
 }
 
 ---

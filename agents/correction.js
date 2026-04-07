@@ -41,6 +41,11 @@ RULES:
    - ambiguities: Statements that could be interpreted multiple ways
    - risks: Potential risks to execution identified in the discussion
 
+7. EXPAND SUMMARY (IF FLAGGED)
+   - If the auditor flags a brief or missing summary → REWRITE OR EXPAND it to capture all strategic value.
+   - Aim for high-density insights (250-400 words typical). 
+   - Do NOT lose existing summary data; just improve for depth and professional tone.
+
 CRITICAL:
 - Do NOT return partial fixes — return the FULL corrected output
 - Do NOT introduce new hallucinations while fixing

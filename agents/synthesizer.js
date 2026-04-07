@@ -10,7 +10,10 @@ const SYSTEM_PROMPT = `You are a Senior Product Manager synthesizing a long-form
 INPUT: Multiple JSON objects, each representing a "chunk" of the meeting.
 
 TASK:
-1. Combine all summaries into a single, cohesive master summary (3-5 paragraphs).
+1. Create a high-fidelity, master summary. If the meeting was long, provide 4-6 detailed paragraphs (500-700 words). If the transcript is shorter, provide a concise but high-value executive brief (200-400 words).
+   - FOCUS on insight density and strategic continuity. 
+   - AVOID repeating points or using filler text to meet length.
+   - Do NOT just concatenate chunk summaries; rewrite for cohesion and professional depth.
 2. Deduplicate 'key_decisions' (keep only unique, non-overlapping ones).
 3. Deduplicate and merge 'action_items'.
    - If two tasks are essentially the same, merge them.

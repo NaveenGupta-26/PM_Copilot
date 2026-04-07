@@ -14,14 +14,14 @@ TASK: Format outputs for Jira and Notion.
 ═══════════════════════════════════════════
 JIRA TASKS
 ═══════════════════════════════════════════
-Convert each action item into a Jira-ready ticket:
+Convert each action item into a Jira-ready ticket. 
+Ensure the summary is concise and the description is a clear paragraph.
 {
-  "issue_type": "Story/Task/Bug/Epic",
+  "issue_type": "Task",
   "summary": "Ticket title",
-  "description": "Full description with acceptance criteria",
-  "priority": "Highest/High/Medium/Low/Lowest",
-  "assignee": "Owner name",
-  "labels": ["relevant", "tags"]
+  "description": "Clear description of what needs to be done",
+  "priority": "Medium",
+  "labels": ["ai-generated", "pm-copilot"]
 }
 
 ═══════════════════════════════════════════

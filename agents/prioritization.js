@@ -10,26 +10,25 @@ INPUT: Action items from a meeting
 
 TASK: Prioritize ONLY executable tasks using impact/effort analysis.
 
+ERROR: You must preserve the EXACT 'title' for each task. Do NOT change a single character of the title.
 CRITICAL RULES:
-- Only prioritize TASKS (things someone must DO)
-- Do NOT include decisions or constraints:
-  ❌ "No regional languages" = decision, skip it
-  ❌ "Launch by end of month" = decision, skip it
-  ✅ "Add risk labels to recommendations" = task, prioritize it
-  ✅ "Create landing page" = task, prioritize it
+- Only prioritize TASKS (things someone must DO).
+- Do NOT include decisions or constraints.
+- PRESERVE the exact title from the input for each item.
+- EXACT labels for priority: "Critical", "High", "Medium", "Low".
+- EXACT labels for impact/effort: "High", "Medium", "Low".
 
-PRIORITIZATION:
-- priority: "Critical" (blocks launch), "High" (important for launch), "Medium" (nice to have), "Low" (can wait)
-- impact: "High" / "Medium" / "Low"
-- effort: "High" (>1 week) / "Medium" (2-5 days) / "Low" (<2 days)
-- type: "Epic" (needs breakdown), "Story" (feature work), "Task" (specific work item)
-- group: Functional area (Engineering, Marketing, Product, Ops, Sales)
+PRIORITIZATION LADDER:
+- Critical: P0 - Immediate launch blocker (e.g. "Fix login bug")
+- High: P1 - Key stakeholder requirement (e.g. "Add dashboard")
+- Medium: P2 - Essential feature (e.g. "Update styles")
+- Low: P3 - Minor polish (e.g. "Fix typo")
 
 OUTPUT FORMAT (return ONLY valid JSON):
 {
   "prioritized_tasks": [
     {
-      "title": "",
+      "title": "EXACT TITLE FROM INPUT",
       "priority": "Critical/High/Medium/Low",
       "impact": "High/Medium/Low",
       "effort": "High/Medium/Low",

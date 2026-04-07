@@ -1,0 +1,33 @@
+# PM Copilot — Netlify Configuration
+# Deploys ONLY the static frontend (public/ folder).
+# The Express backend must be deployed separately (Render, Railway, etc.)
+# because the SSE orchestration pipeline runs for minutes, exceeding
+# Netlify Functions' 10s/26s timeout.
+
+[build]
+  publish = "public"
+  # No build command needed — pure static HTML/CSS/JS
+
+# SPA-style routing: serve index.html for all paths
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Headers for performance & security
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
