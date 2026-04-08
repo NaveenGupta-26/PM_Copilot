@@ -8,7 +8,7 @@ const app = {
   // ── Config ──
   config: {
     apiUrl: localStorage.getItem('PM_COPILOT_API_URL') || 
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? '' : ''),
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' ? '' : 'https://pm-copilot-6qhq.onrender.com'),
     model: localStorage.getItem('PM_COPILOT_MODEL') || 'llama-3.1-8b-instant',
     maxLoops: parseInt(localStorage.getItem('PM_COPILOT_MAX_LOOPS') || '3'),
     autoSave: localStorage.getItem('PM_COPILOT_AUTO_SAVE') !== 'false',

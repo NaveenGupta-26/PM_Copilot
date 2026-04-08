@@ -65,7 +65,7 @@ After deploying both:
 
 1. Open your Netlify-hosted site.
 2. Go to **Settings** (⚙️) in the sidebar.
-3. Set **Backend URL** to your Render URL (e.g., `https://pm-copilot.onrender.com`).
+3. The **Backend URL** defaults to `https://pm-copilot-6qhq.onrender.com`. If you are using your own backend, enter your Render URL here.
 4. Click **Save Settings**.
 
 Or set it via browser console:
